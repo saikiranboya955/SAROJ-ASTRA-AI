@@ -1,0 +1,21 @@
+# SarojAstra AI — Docker Compose
+
+Minimal foundation for future local development services.
+
+## Current Services
+
+None active in Phase 1. This file is a placeholder for future services such as:
+
+- PostgreSQL (production-like local database)
+- Redis (caching / sessions)
+- Ollama (local LLM)
+
+## Usage (future)
+
+```bash
+docker compose up -d
+```
+
+## Phase 1 Note
+
+No containers are defined yet. Add services incrementally as features require them.

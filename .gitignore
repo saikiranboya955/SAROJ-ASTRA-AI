@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+uploads/*
+!uploads/.gitkeep
+.DS_Store
+.vscode/
+.idea/
