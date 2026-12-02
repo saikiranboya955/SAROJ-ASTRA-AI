@@ -1,50 +1,53 @@
+import { useTheme } from '../lib/theme'
+
 /**
- * SarojAstra AI primary brand mark — purple/blue pinwheel "atom-star".
- * Used everywhere: navbar, login, workspace sidebar, chat avatar.
- * This REPLACES the old diamond mark. Keep this the single source of truth
- * for the logo so branding never drifts between screens.
+ * SarojAstra AI primary brand mark.
+ * Preserves exact proportions and original artwork colors of
+ * /branding/sarojastra-logo.png and /branding/sarojastra-icon.png
+ * while ensuring crisp legibility in both light and dark themes.
  */
 export default function LogoMark({
-  size = 28,
+  size = 36,
   className = '',
+  variant = 'icon',
+  dark,
 }: {
-  size?: number
+  size?: number | string
   className?: string
+  variant?: 'logo' | 'icon'
+  dark?: boolean
 }) {
+  const { isDark } = useTheme()
+  const resolvedDark = dark !== undefined ? dark : isDark
+  const src = variant === 'logo' ? '/branding/sarojastra-logo.png' : '/branding/sarojastra-icon.png'
+
+  if (variant === 'logo' && resolvedDark) {
+    // Wrap the untouched original PNG inside a soft, pill-contoured neutral backing
+    // so deep navy "Saroj" lettering remains clearly readable in dark theme
+    // with zero color distortion and no harsh white rectangle box.
+    const innerHeight = typeof size === 'number' ? Math.max(22, size - 6) : size
+    return (
+      <span
+        className={`inline-flex shrink-0 items-center rounded-full border border-white/20 bg-gradient-to-r from-[#DCE4F2]/[0.94] via-[#E8EEF8]/[0.96] to-[#DCE4F2]/[0.94] px-2.5 py-0.5 shadow-sm ${className}`}
+      >
+        <img
+          src={src}
+          alt="SarojAstra AI"
+          className="block shrink-0 select-none object-contain"
+          style={{ height: innerHeight, width: 'auto' }}
+          draggable={false}
+        />
+      </span>
+    )
+  }
+
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 40 40"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="sarojGradA" x1="6" y1="2" x2="30" y2="26" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#5B8DEF" />
-          <stop offset="100%" stopColor="#8B5CF6" />
-        </linearGradient>
-        <linearGradient id="sarojGradB" x1="34" y1="6" x2="10" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#C084FC" />
-          <stop offset="100%" stopColor="#6D5CF0" />
-        </linearGradient>
-        <radialGradient id="sarojCore" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#F5F3FF" />
-          <stop offset="100%" stopColor="#F5F3FF" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      <g transform="translate(20 20)">
-        <path d="M0 0 C -5.5 -3.5 -7.5 -11.5 0 -17.5 C 7.5 -11.5 5.5 -3.5 0 0 Z" fill="url(#sarojGradA)" />
-        <path d="M0 0 C 3.5 -5.5 11.5 -7.5 17.5 0 C 11.5 7.5 3.5 5.5 0 0 Z" fill="url(#sarojGradB)" />
-        <path d="M0 0 C 5.5 3.5 7.5 11.5 0 17.5 C -7.5 11.5 -5.5 3.5 0 0 Z" fill="url(#sarojGradA)" opacity="0.92" />
-        <path d="M0 0 C -3.5 5.5 -11.5 7.5 -17.5 0 C -11.5 -7.5 -3.5 -5.5 0 0 Z" fill="url(#sarojGradB)" opacity="0.92" />
-      </g>
-
-      <circle cx="20" cy="20" r="9.5" fill="url(#sarojCore)" />
-      <circle cx="20" cy="20" r="2.1" fill="#ffffff" />
-    </svg>
+    <img
+      src={src}
+      alt="SarojAstra AI"
+      className={`block shrink-0 select-none object-contain ${className}`}
+      style={{ height: size, width: 'auto' }}
+      draggable={false}
+    />
   )
 }

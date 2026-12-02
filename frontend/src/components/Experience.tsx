@@ -18,7 +18,7 @@ const CARDS = [
 
 export default function Experience() {
   return (
-    <section className="max-w-6xl mx-auto px-6 py-16 md:py-24">
+    <section id="experience" className="max-w-6xl mx-auto px-6 py-16 md:py-24">
       <motion.div
         variants={staggerContainer(0.1)}
         initial="hidden"

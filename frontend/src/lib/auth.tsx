@@ -1,88 +1,71 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-
-/**
- * Mock/dev authentication only.
- *
- * There is no backend wired up yet, so this simply remembers "the user has
- * completed the login step" for the current browser session. It intentionally
- * does NOT store or validate real credentials — swap this out for real auth
- * (e.g. a proper session/JWT check) before shipping to production.
- */
-
-type SarojUser = {
-  name: string
-  email: string
-  plan: 'Free Plan'
-  provider: 'email' | 'google'
-}
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { api, ApiError, type User } from './api'
 
 type AuthContextValue = {
-  user: SarojUser | null
+  user: User | null
   isAuthenticated: boolean
-  loginWithEmail: (email: string) => void
-  loginWithGoogle: () => void
-  logout: () => void
+  isLoading: boolean
+  login: (email: string, password: string) => Promise<void>
+  register: (name: string, email: string, password: string, confirmPassword?: string) => Promise<void>
+  logout: () => Promise<void>
+  refreshUser: () => Promise<User | null>
 }
-
-const STORAGE_KEY = 'sarojastra.session'
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function nameFromEmail(email: string) {
-  const handle = email.split('@')[0] || 'Explorer'
-  return handle
-    .replace(/[._-]+/g, ' ')
-    .split(' ')
-    .filter(Boolean)
-    .map((part) => part[0].toUpperCase() + part.slice(1))
-    .join(' ')
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<SarojUser | null>(null)
+  const [user, setUser] = useState<User | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
-  useEffect(() => {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
-    if (raw) {
-      try {
-        setUser(JSON.parse(raw))
-      } catch {
-        sessionStorage.removeItem(STORAGE_KEY)
-      }
+  const refreshUser = useCallback(async () => {
+    setIsLoading(true)
+    try {
+      const current = await api.me()
+      setUser(current)
+      return current
+    } catch {
+      setUser(null)
+      return null
+    } finally {
+      setIsLoading(false)
     }
   }, [])
 
-  const persist = (u: SarojUser) => {
-    setUser(u)
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(u))
+  useEffect(() => {
+    refreshUser()
+  }, [refreshUser])
+
+  const login = async (email: string, password: string) => {
+    const response = await api.login({ email, password })
+    setUser(response.user)
   }
 
-  const loginWithEmail = (email: string) => {
-    persist({
-      name: nameFromEmail(email || 'explorer@sarojastra.ai'),
-      email: email || 'explorer@sarojastra.ai',
-      plan: 'Free Plan',
-      provider: 'email',
-    })
+  const register = async (name: string, email: string, password: string, confirmPassword?: string) => {
+    await api.register({ name, email, password, confirm_password: confirmPassword })
+    // Flow: REGISTER -> LOGIN -> WORKSPACE
   }
 
-  const loginWithGoogle = () => {
-    persist({
-      name: 'Sai Kiran',
-      email: 'saikiran@gmail.com',
-      plan: 'Free Plan',
-      provider: 'google',
-    })
-  }
-
-  const logout = () => {
-    setUser(null)
-    sessionStorage.removeItem(STORAGE_KEY)
+  const logout = async () => {
+    setIsLoading(true)
+    try {
+      await api.logout()
+    } finally {
+      setUser(null)
+      setIsLoading(false)
+    }
   }
 
   return (
     <AuthContext.Provider
-      value={{ user, isAuthenticated: !!user, loginWithEmail, loginWithGoogle, logout }}
+      value={{
+        user,
+        isAuthenticated: !!user,
+        isLoading,
+        login,
+        register,
+        logout,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>
@@ -93,4 +76,9 @@ export function useAuth() {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')
   return ctx
+}
+
+export function getAuthErrorMessage(error: unknown, fallback = 'Something went wrong. Please try again.') {
+  if (error instanceof ApiError) return error.message
+  return fallback
 }

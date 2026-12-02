@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
-import { motion } from 'motion/react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { motion, useReducedMotion } from 'motion/react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { getAuthErrorMessage, useAuth } from '../lib/auth'
+import { useTheme } from '../lib/theme'
 import {
   Mail,
   Lock,
@@ -13,188 +15,205 @@ import {
   Layers,
   Globe,
   Bot,
+  CheckCircle2,
+  ArrowLeft,
 } from 'lucide-react'
 import LogoMark from '../components/LogoMark'
-import NoiseFilters from '../components/NoiseFilters'
-import { useAuth } from '../lib/auth'
 
-const FEATURE_STRIP = [
-  { icon: Cpu, label: 'Local LLMs', sub: 'Ollama' },
-  { icon: Layers, label: 'RAG', sub: 'Vector Search' },
-  { icon: Globe, label: 'Web Search', sub: 'Real-time' },
-  { icon: Bot, label: 'AI Agents', sub: 'Intelligent' },
+const WORKSPACE_HIGHLIGHTS = [
+  { icon: Cpu, label: 'Hybrid Model Routing', desc: 'Switch seamlessly between local Ollama models and cloud inference.' },
+  { icon: Layers, label: 'Document RAG', desc: 'Upload PDFs, DOCX, and datasets for chunked citation-backed answers.' },
+  { icon: Globe, label: 'Live Web Grounding', desc: 'Augment answers with current web search results and source links.' },
+  { icon: Bot, label: 'Specialized AI Tools', desc: 'Built-in code assistant, data analyzer, OCR, resume, and voice tools.' },
 ]
 
 export default function LoginPage() {
   const navigate = useNavigate()
-  const { loginWithEmail, loginWithGoogle } = useAuth()
+  const [searchParams] = useSearchParams()
+  const { login } = useAuth()
+  const { isDark, toggleTheme } = useTheme()
+  const reduceMotion = useReducedMotion()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
-  const [dark, setDark] = useState(true)
   const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
-  const handleSubmit = (e: FormEvent) => {
+  useEffect(() => {
+    if (searchParams.get('registered') === '1') {
+      setSuccessMessage('Account created successfully. Sign in with your email and password to continue.')
+    }
+  }, [searchParams])
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setSubmitting(true)
-    // Mock/dev auth — no backend wired yet. See src/lib/auth.tsx.
-    loginWithEmail(email)
-    setTimeout(() => navigate('/app'), 300)
-  }
-
-  const handleGoogle = () => {
-    setSubmitting(true)
-    loginWithGoogle()
-    setTimeout(() => navigate('/app'), 300)
+    setError(null)
+    setSuccessMessage(null)
+    try {
+      await login(email.trim(), password)
+      navigate('/app')
+    } catch (err) {
+      setError(getAuthErrorMessage(err, 'Unable to sign in. Check your email and password and try again.'))
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
-    <div
-      className={`relative min-h-screen w-full overflow-hidden ${
-        dark ? 'bg-[#0c0c0c] text-white' : 'bg-[#f5f4f8] text-[#0c0c0c]'
-      }`}
-    >
-      <NoiseFilters />
+    <div className="min-h-[100dvh] w-full bg-[var(--bg-app)] text-[var(--text-primary)]">
+      <div className="grid min-h-[100dvh] grid-cols-1 lg:grid-cols-12">
+        {/* Left: product context panel */}
+        <div className="hidden lg:flex lg:col-span-5 flex-col justify-between border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-10 xl:p-12">
+          <div className="flex items-center justify-between">
+            <Link to="/" aria-label="SarojAstra AI home" className="inline-flex items-center">
+              <LogoMark size={40} variant="logo" dark={isDark} />
+            </Link>
+          </div>
 
-      <div className="relative z-10 grid min-h-screen grid-cols-1 lg:grid-cols-2">
-        {/* Left: brand / atmosphere panel */}
-        <div className="relative hidden lg:flex items-center justify-center overflow-hidden border-r border-white/5">
-          <div
-            className="absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(60% 55% at 30% 35%, rgba(139,92,246,0.28), transparent 60%), radial-gradient(50% 45% at 70% 70%, rgba(91,141,239,0.22), transparent 60%)',
-            }}
-          />
-          <div className="absolute inset-0 bg-[#0c0c0c]" style={{ opacity: dark ? 0.55 : 0 }} />
-
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: 'easeOut' }}
-            className="relative z-10 flex flex-col items-center gap-8 px-10 text-center"
-          >
-            <motion.div
-              initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 1, ease: 'easeOut', delay: 0.1 }}
-              className="drop-shadow-[0_0_60px_rgba(139,92,246,0.45)]"
-            >
-              <LogoMark size={168} />
-            </motion.div>
-
-            <div className="space-y-3 max-w-sm">
-              <p className="text-[11px] tracking-[0.28em] uppercase text-white/45 font-medium">
-                SarojAstra AI
-              </p>
-              <h2 className="text-[28px] font-semibold tracking-[-0.02em] leading-tight text-white">
-                Local intelligence.
-                <br />
-                Global reach.
+          <div className="my-auto py-10 max-w-md space-y-8">
+            <div className="space-y-3">
+              <h2 className="text-[28px] font-semibold tracking-tight leading-[1.2] text-[var(--text-primary)]">
+                One workspace for local and cloud intelligence.
               </h2>
-              <p className="text-[13.5px] leading-relaxed text-white/45">
-                One workspace for local LLMs, RAG, memory, web search, and agents — online or off.
+              <p className="text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
+                Access your conversations, indexed documents, persistent memory, and specialized engineering tools in a unified interface.
               </p>
             </div>
 
-            <div className="flex items-center gap-2 rounded-full liquid-glass px-4 py-2 text-[11px] text-white/50">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#00d2ff] opacity-60" />
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-[#00d2ff]" />
-              </span>
-              Trusted by builders exploring AI-native workflows
+            <div className="space-y-4 border-t border-[var(--border-subtle)] pt-6">
+              {WORKSPACE_HIGHLIGHTS.map(({ icon: Icon, label, desc }) => (
+                <div key={label} className="flex items-start gap-3">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent-text)]">
+                    <Icon size={15} strokeWidth={1.75} />
+                  </div>
+                  <div>
+                    <p className="text-[13.5px] font-medium text-[var(--text-primary)]">{label}</p>
+                    <p className="text-[12.5px] leading-snug text-[var(--text-secondary)]">{desc}</p>
+                  </div>
+                </div>
+              ))}
             </div>
-          </motion.div>
+          </div>
+
+          <p className="text-[12px] text-[var(--text-muted)]">
+            Protected by HTTP-only JWT session authentication.
+          </p>
         </div>
 
         {/* Right: form panel */}
-        <div className="relative flex items-center justify-center px-6 py-16 sm:px-10">
-          <button
-            onClick={() => setDark((v) => !v)}
-            aria-label="Toggle theme"
-            className={`absolute top-6 right-6 flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-              dark ? 'liquid-glass text-white/70' : 'bg-black/5 text-black/60'
-            }`}
-          >
-            {dark ? <Moon size={16} /> : <Sun size={16} />}
-          </button>
+        <div className="relative flex flex-col justify-center lg:col-span-7 px-6 py-12 sm:px-10">
+          <div className="absolute top-6 left-6 right-6 flex items-center justify-between">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
+            >
+              <ArrowLeft size={14} />
+              <span>Home</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors"
+            >
+              {isDark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
 
           <motion.div
-            initial={{ opacity: 0, y: 14 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="w-full max-w-[420px]"
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="mx-auto w-full max-w-[400px] pt-10"
           >
-            {/* mobile-only brand mark */}
-            <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-              <LogoMark size={30} />
-              <span className="text-[15px] font-semibold tracking-tight">SarojAstra AI</span>
+            <div className="mb-6 lg:hidden">
+              <Link to="/" className="inline-flex items-center">
+                <LogoMark size={38} variant="logo" dark={isDark} />
+              </Link>
             </div>
 
-            <h1 className="text-[30px] sm:text-[34px] font-semibold tracking-[-0.02em]">
-              Welcome Back <span aria-hidden>👋</span>
+            <h1 className="text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
+              Sign in to SarojAstra AI
             </h1>
-            <p className={`mt-2 text-[14px] ${dark ? 'text-white/45' : 'text-black/45'}`}>
-              Login to continue to SarojAstra AI
+            <p className="mt-1.5 text-[14px] text-[var(--text-secondary)]">
+              Enter your email and password to open your workspace.
             </p>
 
-            <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            {error && (
+              <div
+                role="alert"
+                className="mt-5 flex items-start gap-2.5 rounded-lg border border-red-500/30 bg-red-500/10 p-3.5 text-[13px] text-red-700 dark:text-red-300"
+              >
+                <Lock size={15} className="mt-0.5 shrink-0" />
+                <div className="leading-snug">{error}</div>
+              </div>
+            )}
+
+            {successMessage && (
+              <div
+                role="status"
+                className="mt-5 flex items-start gap-2.5 rounded-lg border border-emerald-600/30 bg-emerald-500/10 p-3.5 text-[13px] text-emerald-800 dark:text-emerald-300"
+              >
+                <CheckCircle2 size={15} className="mt-0.5 shrink-0" />
+                <div className="leading-snug">{successMessage}</div>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               <div>
-                <label className="mb-1.5 block text-[12.5px] font-medium text-white/70">
-                  <span className={dark ? 'text-white/70' : 'text-black/60'}>Email Address</span>
+                <label htmlFor="login-email" className="mb-1.5 block text-[13px] font-medium text-[var(--text-primary)]">
+                  Email address
                 </label>
-                <div
-                  className={`flex items-center gap-2.5 rounded-xl px-4 py-3 ${
-                    dark ? 'liquid-glass' : 'bg-white border border-black/10'
-                  }`}
-                >
-                  <Mail size={16} className={dark ? 'text-white/35' : 'text-black/30'} />
+                <div className="flex items-center gap-2.5 rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3.5 py-2.5 focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)]">
+                  <Mail size={15} className="shrink-0 text-[var(--text-muted)]" />
                   <input
+                    id="login-email"
                     type="email"
                     required
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
-                    className={`w-full bg-transparent text-[13.5px] outline-none placeholder:text-white/30 ${
-                      dark ? 'text-white placeholder:text-white/30' : 'text-black placeholder:text-black/30'
-                    }`}
+                    placeholder="you@company.com"
+                    className="w-full bg-transparent text-[14px] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] outline-none"
                   />
                 </div>
               </div>
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between">
-                  <label className={`text-[12.5px] font-medium ${dark ? 'text-white/70' : 'text-black/60'}`}>
+                  <label htmlFor="login-password" className="text-[13px] font-medium text-[var(--text-primary)]">
                     Password
                   </label>
-                  <a href="#" className="text-[12.5px] font-medium text-[#8B7CF6] hover:text-[#A78BFA]">
-                    Forgot Password?
-                  </a>
+                  <Link
+                    to="/forgot-password"
+                    className="text-[12.5px] font-medium text-[var(--accent-text)] hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
                 </div>
-                <div
-                  className={`flex items-center gap-2.5 rounded-xl px-4 py-3 ${
-                    dark ? 'liquid-glass' : 'bg-white border border-black/10'
-                  }`}
-                >
-                  <Lock size={16} className={dark ? 'text-white/35' : 'text-black/30'} />
+                <div className="flex items-center gap-2.5 rounded-lg border border-[var(--input-border)] bg-[var(--input-bg)] px-3.5 py-2.5 focus-within:border-[var(--accent)] focus-within:ring-1 focus-within:ring-[var(--accent)]">
+                  <Lock size={15} className="shrink-0 text-[var(--text-muted)]" />
                   <input
+                    id="login-password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className={`w-full bg-transparent text-[13.5px] outline-none ${
-                      dark ? 'text-white placeholder:text-white/30' : 'text-black placeholder:text-black/30'
-                    }`}
+                    className="w-full bg-transparent text-[14px] text-[var(--text-primary)] placeholder:text-[var(--input-placeholder)] outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className={dark ? 'text-white/35 hover:text-white/60' : 'text-black/30 hover:text-black/50'}
+                    className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
               </div>
@@ -202,89 +221,22 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#5B8DEF] to-[#8B5CF6] py-3.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors active:scale-[0.99] disabled:opacity-60"
               >
-                {submitting ? 'Signing in…' : 'Login'}
-                {!submitting && (
-                  <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
-                )}
+                <span>{submitting ? 'Signing in...' : 'Sign In'}</span>
+                {!submitting && <ArrowRight size={15} />}
               </button>
             </form>
 
-            <div className="my-6 flex items-center gap-3">
-              <div className={`h-px flex-1 ${dark ? 'bg-white/10' : 'bg-black/10'}`} />
-              <span className={`text-[11px] uppercase tracking-wider ${dark ? 'text-white/35' : 'text-black/35'}`}>
-                Or
-              </span>
-              <div className={`h-px flex-1 ${dark ? 'bg-white/10' : 'bg-black/10'}`} />
-            </div>
-
-            <button
-              onClick={handleGoogle}
-              disabled={submitting}
-              className={`flex w-full items-center justify-center gap-2.5 rounded-xl py-3.5 text-[13.5px] font-semibold transition-colors disabled:opacity-60 ${
-                dark ? 'bg-white text-[#0c0c0c] hover:bg-white/90' : 'bg-white border border-black/10 hover:bg-black/5'
-              }`}
-            >
-              <GoogleIcon />
-              Continue with Google
-            </button>
-
-            <p className={`mt-6 text-center text-[13px] ${dark ? 'text-white/45' : 'text-black/45'}`}>
-              Don't have an account?{' '}
-              <Link to="/login" className="font-medium text-[#8B7CF6] hover:text-[#A78BFA]">
-                Sign up
+            <p className="mt-6 text-center text-[13.5px] text-[var(--text-secondary)]">
+              Do not have an account?{' '}
+              <Link to="/register" className="font-semibold text-[var(--accent-text)] hover:underline">
+                Create account
               </Link>
             </p>
-
-            <div
-              className={`mt-8 grid grid-cols-2 gap-3 rounded-2xl p-4 sm:grid-cols-4 ${
-                dark ? 'liquid-glass' : 'bg-white border border-black/10'
-              }`}
-            >
-              {FEATURE_STRIP.map(({ icon: Icon, label, sub }) => (
-                <div key={label} className="flex flex-col items-center gap-1.5 text-center sm:items-start sm:text-left">
-                  <div
-                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${
-                      dark ? 'bg-white/5 text-[#8B7CF6]' : 'bg-black/5 text-[#7C3AED]'
-                    }`}
-                  >
-                    <Icon size={15} />
-                  </div>
-                  <div>
-                    <p className="text-[11.5px] font-medium leading-tight">{label}</p>
-                    <p className={`text-[10.5px] ${dark ? 'text-white/35' : 'text-black/35'}`}>{sub}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
           </motion.div>
         </div>
       </div>
     </div>
-  )
-}
-
-function GoogleIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
-      <path
-        fill="#FFC107"
-        d="M43.6 20.5H42V20.4H24v7.2h11.3C33.7 32.1 29.3 35 24 35c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.9 5.6 29.2 3.6 24 3.6 12.9 3.6 3.9 12.6 3.9 23.7S12.9 43.8 24 43.8c11 0 20.4-8 20.4-20.1 0-1.1-.1-2.2-.3-3.2Z"
-      />
-      <path
-        fill="#FF3D00"
-        d="m6.3 14.1 5.9 4.3C13.8 15 18.5 12 24 12c3.1 0 5.9 1.2 8 3.1l5.1-5.1C33.9 6.6 29.2 4.6 24 4.6c-7.6 0-14.2 4.3-17.7 10.6Z"
-        transform="translate(0 -1)"
-      />
-      <path
-        fill="#4CAF50"
-        d="M24 43.8c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.4-4.5 2.2-7.2 2.2-5.3 0-9.7-3.6-11.3-8.4l-6.1 4.7C9.7 39.4 16.3 43.8 24 43.8Z"
-      />
-      <path
-        fill="#1976D2"
-        d="M43.6 20.5H42V20.4H24v7.2h11.3c-.8 2.3-2.3 4.3-4.2 5.7l6.2 5.2C40.5 35.8 44.4 30.2 44.4 23.7c0-1.1-.1-2.2-.3-3.2Z"
-      />
-    </svg>
   )
 }

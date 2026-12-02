@@ -1,17 +1,56 @@
+# Dependencies & build outputs
 node_modules/
 dist/
 build/
+*.tsbuildinfo
+
+# Environment & credentials (keep secrets local only)
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*service-account*.json
+*credentials*.json
+
+# Python environments & test caches
 venv/
 .venv/
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
 .coverage
+htmlcov/
+
+# Local SQLite databases & generated/uploaded user data
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 uploads/*
 !uploads/.gitkeep
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/data/generated_images/*
+!backend/data/generated_images/.gitkeep
+data/generated_images/*
+
+# Local scratch scripts, agent tooling & logs
+backend/scratch/
+remove_bg.py
+scratch_analyze.py
+*.log
+.agents/
+.claude/
+skills-lock.json
+
+# OS & editor files
 .DS_Store
+Thumbs.db
 .vscode/
 .idea/
